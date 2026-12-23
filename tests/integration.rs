@@ -352,6 +352,8 @@ mod streaming_writer_test;
 mod system_color_transforms;
 #[path = "table_autofilter.rs"]
 mod table_autofilter;
+#[path = "table_header_row_count.rs"]
+mod table_header_row_count;
 #[path = "table_identity.rs"]
 mod table_identity;
 #[path = "table_style_info_roundtrip.rs"]
