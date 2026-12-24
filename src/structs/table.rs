@@ -26,6 +26,8 @@ pub struct Table {
     auto_filter:      AutoFilter,
     #[cfg_attr(feature = "serde", serde(default))]
     id:               Option<u32>,
+    #[cfg_attr(feature = "serde", serde(default))]
+    header_row_count: UInt32Value,
 }
 impl Table {
     /// Plan on a clone before moving cells; commit only after every affected
@@ -205,6 +207,11 @@ impl Table {
         root_row: u32,
         row_count: u32,
     ) -> Result<(), String> {
+        // An insert writes new column names into the first row, and a removal
+        // keeps the row after it as data: both assume one header row.
+        if self.header_row_count() != 1 {
+            return Err("a table without one header row cannot change shape".into());
+        }
         if !self.is_ok()
             || self.area.1.col_num() > 16_384
             || self.area.1.row_num() > 1_048_576
@@ -271,6 +278,7 @@ impl Table {
             totals_row_count: UInt32Value::default(),
             auto_filter,
             id: None,
+            header_row_count: UInt32Value::default(),
         }
     }
 
@@ -479,6 +487,33 @@ impl Table {
     }
 
     #[inline]
+    pub(crate) fn has_header_row_count(&self) -> bool {
+        self.header_row_count.has_value()
+    }
+
+    /// The number of header rows: 1 when unset, 0 when the header row is
+    /// turned off.
+    #[inline]
+    #[must_use]
+    pub fn header_row_count(&self) -> u32 {
+        if self.has_header_row_count() {
+            self.header_row_count.value()
+        } else {
+            1
+        }
+    }
+
+    #[inline]
+    pub fn set_header_row_count(&mut self, value: u32) {
+        self.header_row_count.set_value(value);
+    }
+
+    #[inline]
+    pub(crate) fn set_header_row_count_str(&mut self, value: &str) {
+        self.header_row_count.set_value_string(value);
+    }
+
+    #[inline]
     #[must_use]
     pub fn auto_filter(&self) -> &AutoFilter {
         &self.auto_filter
@@ -572,7 +607,6 @@ impl TableColumn {
     }
 
     #[inline]
-    #[allow(dead_code)]
     pub(crate) fn has_totals_row_label(&self) -> bool {
         self.totals_row_label.has_value()
     }
@@ -612,7 +646,6 @@ impl TableColumn {
     }
 
     #[inline]
-    #[allow(dead_code)]
     pub(crate) fn has_totals_row_function(&self) -> bool {
         self.totals_row_function.has_value()
     }

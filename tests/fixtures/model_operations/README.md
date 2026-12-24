@@ -19,8 +19,9 @@ the original sheet row during all-table-data deletion. Excel auto-expansion is
 disabled while adding outside-table sentinels, so the table remains C:E. Excel
 preserves outside values, height and style and clears table data. Its saved
 insertRow="1" is recorded in the JSON as a measured unsupported metadata field;
-no model or serde field was added. The existing empty totalsRowLabel serialization
-is an explicit writer normalization, with exact pre-write expectations retained.
+no model or serde field was added. The writer writes totalsRowLabel and
+totalsRowFunction only where a column has them, as Excel does, so the tables read
+back after a write match the same expectations as before it.
 
 The table Sales is C5:E10 with four data rows and totals (filter C5:E9). Summary's
 body is C8:D11: vertical pages cover C5:D11, horizontal pages C6:G11, no pages

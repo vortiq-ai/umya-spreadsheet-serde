@@ -135,6 +135,9 @@ pub(crate) fn read(worksheet: &mut Worksheet, table_file: &RawFile) -> Result<()
                                     table.set_area((area_coords[0], area_coords[1]));
                                 }
                             }
+                            b"headerRowCount" => {
+                                table.set_header_row_count_str(&attr_val);
+                            }
                             b"totalsRowShown" => {
                                 table.set_totals_row_shown_str(&attr_val);
                             }

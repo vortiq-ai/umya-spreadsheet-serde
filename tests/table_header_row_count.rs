@@ -188,3 +188,77 @@ fn excel_totals_attributes_are_written_back_only_where_set() {
         "R4: the totals attributes are written back as Excel wrote them"
     );
 }
+
+/// The table part written for a book holding `table` alone.
+fn written(table: Table) -> String {
+    let mut book = umya_spreadsheet::new_file();
+    book.sheet_mut(0).unwrap().add_table(table);
+    table_xml(&write(&book))
+}
+
+#[test]
+fn a_new_table_has_one_header_row_and_writes_no_header_row_count() {
+    let new = table("Sales", ("A1", "C4"));
+    assert_eq!(new.header_row_count(), 1, "N1: one header row");
+    let xml = written(new);
+    assert_eq!(
+        attribute(start_tags(&xml, "table")[0], "headerRowCount"),
+        None,
+        "N1: one header row writes no attribute"
+    );
+}
+
+#[test]
+fn a_table_without_a_header_row_writes_header_row_count_zero_and_no_filter() {
+    let mut new = table("Sales", ("A2", "C4"));
+    new.set_header_row_count(0);
+    let xml = written(new);
+    assert_eq!(
+        (
+            attribute(start_tags(&xml, "table")[0], "headerRowCount"),
+            xml.contains("<autoFilter"),
+        ),
+        (Some("0"), false),
+        "N2: no header row, and so no filter"
+    );
+}
+
+#[test]
+fn a_table_without_a_header_row_refuses_a_column_inserted_inside_it() {
+    let mut book = imported(("A2", "C4"), NO_HEADER_ROW);
+    let sheet = book.sheet_mut(0).unwrap();
+    sheet.cell_mut("B2").set_value("b2");
+    sheet.insert_new_column("B", 1);
+    assert_eq!(
+        (
+            shape(&sheet.tables()[0]),
+            sheet.cell("B2").map(|cell| cell.value().into_owned()),
+        ),
+        (
+            (
+                "A2:C4".to_string(),
+                "T4",
+                "T4_",
+                vec!["Qty", "Price", "Note"]
+            ),
+            Some("b2".to_string()),
+        ),
+        "N4: the insert is refused whole"
+    );
+}
+
+#[test]
+fn a_table_without_a_header_row_refuses_a_row_inserted_above_it() {
+    let mut book = imported(("A2", "C4"), NO_HEADER_ROW);
+    let sheet = book.sheet_mut(0).unwrap();
+    sheet.cell_mut("A2").set_value("a2");
+    sheet.insert_new_row(1, 1);
+    assert_eq!(
+        (
+            shape(&sheet.tables()[0]).0,
+            sheet.cell("A2").map(|cell| cell.value().into_owned()),
+        ),
+        ("A2:C4".to_string(), Some("a2".to_string())),
+        "N5: the insert above the table is refused whole"
+    );
+}

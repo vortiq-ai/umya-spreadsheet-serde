@@ -63,6 +63,12 @@ pub(crate) fn write<W: io::Seek + io::Write>(
             ("ref", &area).into(),
         ];
 
+        // One header row is the default; Excel writes the attribute only
+        // when the header row is turned off.
+        let header_row_count = table.header_row_count();
+        if header_row_count != 1 {
+            attributes.push(("headerRowCount", header_row_count.to_string()).into());
+        }
         if table.has_totals_row_shown() {
             attributes.push(("totalsRowShown", table.totals_row_shown_str()).into());
         }
@@ -72,8 +78,8 @@ pub(crate) fn write<W: io::Seek + io::Write>(
         }
         write_start_tag(&mut writer, "table", attributes, false);
 
-        // autoFilter
-        if !table.auto_filter().range().range().is_empty() {
+        // autoFilter: a table without a header row has none
+        if header_row_count != 0 && !table.auto_filter().range().range().is_empty() {
             table.auto_filter().write_to(&mut writer)?;
         }
 
@@ -91,8 +97,14 @@ pub(crate) fn write<W: io::Seek + io::Write>(
             let col_id_str = col_id.to_string();
             attributes.push(("id", &col_id_str).into());
             attributes.push(("name", col.name()).into());
-            attributes.push(("totalsRowLabel", col.totals_row_label_str()).into());
-            attributes.push(("totalsRowFunction", col.totals_row_function_str()).into());
+            // Only where set, as Excel writes them: an unset label would be
+            // written empty and an unset function as "none".
+            if col.has_totals_row_label() {
+                attributes.push(("totalsRowLabel", col.totals_row_label_str()).into());
+            }
+            if col.has_totals_row_function() {
+                attributes.push(("totalsRowFunction", col.totals_row_function_str()).into());
+            }
             match col.calculated_column_formula() {
                 Some(v) => {
                     write_start_tag(&mut writer, "tableColumn", attributes, false);
