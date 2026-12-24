@@ -130,14 +130,6 @@ fn table_geometry_matches_excel_through_both_cell_edit_paths_and_writers() {
         } else {
             serde_json::json!([case["state"]])
         };
-        let mut written_tables = expected_tables.clone();
-        for table in written_tables.as_array_mut().unwrap() {
-            for column in table[4].as_array_mut().unwrap() {
-                if column[2].is_null() {
-                    column[2] = serde_json::json!("");
-                }
-            }
-        }
         for eager in [false, true] {
             for worksheet in [false, true] {
                 let mut book = reader::xlsx::read_reader(
@@ -271,7 +263,7 @@ fn table_geometry_matches_excel_through_both_cell_edit_paths_and_writers() {
                                 .collect::<Vec<_>>()
                         )
                         .unwrap(),
-                        written_tables,
+                        expected_tables,
                         "{label} eager={eager} worksheet={worksheet} light={light}"
                     );
                     assert_cells(reread.sheet_by_name("Data").unwrap(), &case["cells"], label);

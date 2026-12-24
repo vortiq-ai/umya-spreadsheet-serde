@@ -100,3 +100,19 @@ fn legacy_table_json_defaults_new_auto_filter_without_losing_table_fields() {
     restored.as_object_mut().unwrap().remove("auto_filter");
     assert_eq!(restored, original);
 }
+
+#[test]
+fn legacy_table_json_defaults_one_header_row_without_losing_table_fields() {
+    let original = serde_json::to_value(Table::new("Example", ("A1", "C4"))).unwrap();
+    let mut legacy = original.clone();
+    assert!(
+        legacy
+            .as_object_mut()
+            .unwrap()
+            .remove("header_row_count")
+            .is_some()
+    );
+    let restored: Table = serde_json::from_value(legacy).unwrap();
+    assert_eq!(restored.header_row_count(), 1, "N3: one header row");
+    assert_eq!(serde_json::to_value(restored).unwrap(), original);
+}

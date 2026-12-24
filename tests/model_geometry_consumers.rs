@@ -83,18 +83,9 @@ fn retaining_a_blank_data_row_refuses_a_cut_through_another_table() {
                 book.remove_row("Data", 6, 4);
             }
             assert_eq!(format!("{book:?}"), before);
-            let check = |book: &Workbook, written: bool| {
+            let check = |book: &Workbook| {
                 let sheet = book.sheet_by_name("Data").unwrap();
-                let mut states = expected["states"].clone();
-                if written {
-                    for table in states.as_array_mut().unwrap() {
-                        for column in table[4].as_array_mut().unwrap() {
-                            if column[2].is_null() {
-                                column[2] = Value::String(String::new());
-                            }
-                        }
-                    }
-                }
+                let states = expected["states"].clone();
                 assert_eq!(
                     serde_json::json!(
                         sheet
@@ -119,10 +110,10 @@ fn retaining_a_blank_data_row_refuses_a_cut_through_another_table() {
                     assert_eq!(actual, cell[1].as_str().unwrap());
                 }
             };
-            check(&book, false);
+            check(&book);
             for light in [false, true] {
                 let output = write(&book, light);
-                check(&read(&output, true), true);
+                check(&read(&output, true));
                 keep_output(
                     &format!("side-by-side-refused-{worksheet}-{eager}-{light}"),
                     &output,
